@@ -1,7 +1,7 @@
 from django.db.models import Q
 from django.http import JsonResponse
 
-from .models import UserProfile, Schools, Team
+from .models import UserProfile, Schools, Team, Game
 
 def discover_players(request):
     search = request.GET.get("search", "").strip() #returns "" if the search field is empty
@@ -86,5 +86,25 @@ def discover_schools(request):
                 "name": school.school,
             }
             for school in schools.order_by("school")
+        ]
+    })
+
+def discover_games(request):
+    games = Game.objects.prefetch_related("roles").order_by("name") #retrieves games alphabetically and their related roles
+
+    return JsonResponse({
+        "games": [
+            {
+                "id": game.id,
+                "name": game.name,
+                "roles": [
+                    {
+                        "id": role.id,
+                        "name": role.name,
+                    }
+                    for role in game.roles.all()
+                ],
+            }
+            for game in games
         ]
     })

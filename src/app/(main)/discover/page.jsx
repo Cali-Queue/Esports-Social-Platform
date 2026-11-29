@@ -20,6 +20,53 @@ export default function DiscoverPage() {
   const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
 
+  const [games, setGames] = useState([]); //on load no game is selected
+  const [selectedGame, setSelectedGame] = useState(''); //selected game is empty
+  const [gamesLoading, setGamesLoading] = useState(true); //loading true
+  const [gamesError, setGamesError] = useState('');
+
+  const availableRoles = games.find((game) => game.name === selectedGame)?.roles ?? []; //this searches the roles stored in react
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadGames() {
+      try {
+        const response = await fetch('/api/discover/games/', {
+          signal: controller.signal,
+        }); //get a response from django
+
+        if (!response.ok) {
+          throw new Error(`Request failed: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (
+          !Array.isArray(data.games) ||
+          !data.games.every((game) => Array.isArray(game.roles)) //if not array or every game does not have an array then throw an error
+        ) {
+          throw new Error('Expected games with role arrays.');
+        }
+
+        if (!controller.signal.aborted) {
+          setGames(data.games); //set games equal to the games fetched from the response
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setGamesError('Could not load game filters. Refresh to try again.');
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setGamesLoading(false); //set games loading equal to false on success
+        }
+      }
+    }
+
+    loadGames();
+    return () => controller.abort();
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController(); //allows an abort if there is an error
     const category = activeTab.toLowerCase();
@@ -28,11 +75,15 @@ export default function DiscoverPage() {
       setIsLoading(true); //loading logic here
       setLoadError('');
       setResults([]);
-
+      
       try {
         const params = new URLSearchParams(); //creates a parameter object. this will be sent later on
         params.set('search', search.trim());
 
+        if (activeTab !== 'Schools' && selectedGame) { //include the game in the request if not schools and a game is selected
+          params.set('game', selectedGame);
+        }
+        
         if (activeTab === 'Players') { //append all of the roles and add them to the fetch request
           selectedRoles.forEach((role) => params.append('role', role));
           if (lookingForTeam) {
@@ -68,13 +119,18 @@ export default function DiscoverPage() {
 
     loadResults();
     return () => controller.abort();
-  }, [activeTab, search, selectedRoles, lookingForTeam]);
+  }, [activeTab, search, selectedGame, selectedRoles, lookingForTeam]);
 
   function changeTab(tab) { //on any tab change, we need to clear as if the page was just loaded
     setActiveTab(tab);
     setResults([]);
     setLoadError('');
     setIsLoading(true);
+  }
+
+  function changeGame(event) { //update the state
+    setSelectedGame(event.target.value);
+    setSelectedRoles([]);
   }
 
   function toggleRole(role) { {/* purpose: add the role to the selected roles array if it is not already present in the array */}
@@ -89,6 +145,7 @@ export default function DiscoverPage() {
     setSearch('');
     setSelectedRoles([]);
     setLookingForTeam(false);
+    setSelectedGame('');
   }
 
   return (
@@ -190,12 +247,28 @@ export default function DiscoverPage() {
           </div>
 
           <div className={styles.field}>
-            <label htmlFor="game">Game</label>
-            {/* same thing here */}
+            <label htmlFor="game">Game</label> {/* dynamically creates the selection options for games rather than using hardcoded values*/}
 
-            <select disabled id="game" name="game" defaultValue="">
-              <option value="">All games</option>
+            <select
+              id="game"
+              name="game"
+              value={selectedGame}
+              onChange={changeGame}
+              disabled={gamesLoading || Boolean(gamesError)}
+            >
+              <option value=""> {/* All games is always going to exist */}
+                {gamesLoading ? 'Loading games…' : 'All games'}
+              </option>
+
+              {/* maps all games to a value to create a new option from the loaded django games */}
+              {games.map((game) => ( 
+                <option key={game.id} value={game.name}>
+                  {game.name}
+                </option>
+              ))}
             </select>
+
+            {gamesError && <p role="alert">{gamesError}</p>}
           </div>
 
             </>
@@ -205,60 +278,27 @@ export default function DiscoverPage() {
             <>
           <fieldset className={styles.filterGroup}>
             <legend>Role</legend>
-            {/* buttons for all the roles. the button logic is very similar to the button logic for the players, teams, and schools tab*/}
-            <div className={styles.filterOptions}>
-              <button
-                type="button"
-                className={`${styles.filterOption} ${
-                  selectedRoles.includes('Controller')
-                    ? styles.filterOptionActive
-                    : ''
-                }`}
-                onClick={() => toggleRole('Controller')}
-                aria-pressed={selectedRoles.includes('Controller')}
-              >
-                Controller
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.filterOption} ${
-                  selectedRoles.includes('Duelist')
-                    ? styles.filterOptionActive
-                    : ''
-                }`}
-                onClick={() => toggleRole('Duelist')}
-                aria-pressed={selectedRoles.includes('Duelist')}
-              >
-                Duelist
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.filterOption} ${
-                  selectedRoles.includes('IGL')
-                    ? styles.filterOptionActive
-                    : ''
-                }`}
-                onClick={() => toggleRole('IGL')}
-                aria-pressed={selectedRoles.includes('IGL')}
-              >
-                IGL
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.filterOption} ${
-                  selectedRoles.includes('Flex')
-                    ? styles.filterOptionActive
-                    : ''
-                }`}
-                onClick={() => toggleRole('Flex')}
-                aria-pressed={selectedRoles.includes('Flex')}
-              >
-                Flex
-              </button>
-            </div>
+            {/* creates the buttons for each role depending on the game*/}
+            {!selectedGame ? (<p>Select a game to filter by role.</p> ) : availableRoles.length === 0 ? (<p>No roles available for this game.</p>) 
+            : (
+              <div className={styles.filterOptions}>
+                {availableRoles.map((role) => (
+                  <button
+                    key={role.id}
+                    type="button"
+                    className={`${styles.filterOption} ${
+                      selectedRoles.includes(role.name)
+                        ? styles.filterOptionActive
+                        : ''
+                    }`}
+                    onClick={() => toggleRole(role.name)}
+                    aria-pressed={selectedRoles.includes(role.name)}
+                  >
+                    {role.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </fieldset>
 
           <fieldset className={styles.filterGroup}>
