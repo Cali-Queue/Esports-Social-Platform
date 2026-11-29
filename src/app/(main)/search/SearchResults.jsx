@@ -1,14 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, SearchX, Users } from 'lucide-react';
-import { checkSearchQuery, MAX_SEARCH_LENGTH } from '../../../lib/search-query.mjs';
+import { checkSearchQuery, MAX_SEARCH_LENGTH, searchHref } from '../../../lib/search-query.mjs';
 import PlayerCard from '../discover/PlayerCard';
 import discover from '../discover/discover.module.css';
 import styles from './search.module.css';
 
-export default function SearchResults({ q }) {
+const FILTERS = [
+  { type: 'all', label: 'All' },
+  { type: 'students', label: 'Students' },
+  { type: 'teams', label: 'Teams' },
+];
+
+export default function SearchResults({ q, type }) {
   const router = useRouter();
   const [text, setText] = useState(q);
   const [inputError, setInputError] = useState('');
@@ -17,7 +24,7 @@ export default function SearchResults({ q }) {
   const [message, setMessage] = useState('');
   const [results, setResults] = useState({ query: '', players: [], teams: [] });
 
-  // runs whenever the ?q= in the URL changes (from this page or the navbar)
+  // runs whenever the ?q= or ?type= in the URL changes (from this page or the navbar)
   useEffect(() => {
     setText(q);
     setInputError('');
@@ -36,7 +43,8 @@ export default function SearchResults({ q }) {
     setStatus('loading');
     (async () => {
       try {
-        const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+        const params = new URLSearchParams({ q: query, type });
+        const response = await fetch(`/api/search?${params}`, {
           credentials: 'same-origin',
           signal: controller.signal, // an older search can't overwrite a newer one
         });
@@ -56,7 +64,7 @@ export default function SearchResults({ q }) {
       }
     })();
     return () => controller.abort();
-  }, [q]);
+  }, [q, type]);
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -66,10 +74,13 @@ export default function SearchResults({ q }) {
       return;
     }
     setInputError('');
-    router.push(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+    router.push(searchHref(query, type)); // keeps the selected filter
   }
 
   const total = results.players.length + results.teams.length;
+  const showStudents = type !== 'teams';
+  const showTeams = type !== 'students';
+  const noneLabel = type === 'students' ? 'students' : type === 'teams' ? 'teams' : 'students or teams';
 
   return (
     <section className={discover.page}>
@@ -103,6 +114,21 @@ export default function SearchResults({ q }) {
         </form>
       </header>
 
+      {/* filter which kind of result is shown. links so the filter is part of the URL */}
+      <nav className={discover.tabs} aria-label="Filter results">
+        {FILTERS.map((filter) => (
+          <Link
+            key={filter.type}
+            href={searchHref(checkSearchQuery(q).query, filter.type)}
+            className={`${discover.tab} ${styles.filterTab} ${type === filter.type ? discover.tabActive : ''}`}
+            aria-current={type === filter.type ? 'page' : undefined}
+            scroll={false}
+          >
+            {filter.label}
+          </Link>
+        ))}
+      </nav>
+
       <div className={styles.body}>
         {status === 'empty' && (
           <Notice icon={Search} title="Search for a student or team">
@@ -120,42 +146,56 @@ export default function SearchResults({ q }) {
 
         {status === 'done' && total === 0 && (
           <Notice icon={Users} title="No results found">
-            No students or teams match &ldquo;{results.query}&rdquo;.
+            No {noneLabel} match &ldquo;{results.query}&rdquo;.
           </Notice>
         )}
 
         {status === 'done' && total > 0 && (
           <>
-            <ResultSection title="Students" count={results.players.length}>
-              {results.players.map((player) => (
-                <PlayerCard key={player.id} player={player} />
-              ))}
-            </ResultSection>
+            {showStudents && (
+              <ResultSection title="Students" count={results.players.length}>
+                {results.players.map((player) => (
+                  <PlayerCard key={player.id} player={player} />
+                ))}
+              </ResultSection>
+            )}
 
-            <ResultSection title="Teams" count={results.teams.length}>
-              {results.teams.map((team) => (
-                <li key={team.id} className={discover.playerCard}>
-                  <span className={discover.playerAvatar} aria-hidden="true">
-                    {team.name.slice(0, 2).toUpperCase()}
-                  </span>
-                  <div className={discover.playerInfo}>
-                    <div className={discover.playerHeading}>
-                      <h3>{team.name}</h3>
-                    </div>
-                    <p className={discover.playerSchool}>{team.school}</p>
-                    {team.game && (
-                      <div className={discover.playerBadges}>
-                        <span className={discover.gameBadge}>{team.game}</span>
-                      </div>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ResultSection>
+            {showTeams && (
+              <ResultSection title="Teams" count={results.teams.length}>
+                {results.teams.map((team) => (
+                  <TeamCard key={team.id} team={team} />
+                ))}
+              </ResultSection>
+            )}
           </>
         )}
       </div>
     </section>
+  );
+}
+
+// same look as PlayerCard, the View link opens the team's page
+function TeamCard({ team }) {
+  return (
+    <li className={discover.playerCard}>
+      <span className={discover.playerAvatar} aria-hidden="true">
+        {team.name.slice(0, 2).toUpperCase()}
+      </span>
+      <div className={discover.playerInfo}>
+        <div className={discover.playerHeading}>
+          <h3>{team.name}</h3>
+        </div>
+        <p className={discover.playerSchool}>{team.school}</p>
+        {team.game && (
+          <div className={discover.playerBadges}>
+            <span className={discover.gameBadge}>{team.game}</span>
+          </div>
+        )}
+      </div>
+      <Link href={`/team/${team.id}`} className={discover.viewLink} aria-label={`View ${team.name}'s team page`}>
+        View
+      </Link>
+    </li>
   );
 }
 
