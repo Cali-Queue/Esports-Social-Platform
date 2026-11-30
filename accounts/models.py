@@ -74,6 +74,29 @@ class Team(models.Model):
             models.UniqueConstraint(fields=['school', 'name'], name='unique_team_name_per_school'),
         ]
 
+#creats a game table
+class Game(models.Model):
+    name = models.CharField(max_length=50, unique=True)
+
+    def __str__(self):
+        return self.name
+
+#creates a role table that is connected to each game
+class Role(models.Model):
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name='roles',)
+    name = models.CharField(max_length=50)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['game', 'name'],
+                name='unique_role_name_per_game',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.game.name}: {self.name}'
+
 #Team Member table, links a player to a team with their status, permission, and game role on that team.
 class TeamMember(models.Model):
     STATUS_CHOICES = [
