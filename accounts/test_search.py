@@ -80,14 +80,14 @@ class SearchEndpointTests(TestCase):
     def test_no_matches(self):
         response = self.search('Micky')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {'query': 'Micky', 'players': [], 'teams': []})
+        self.assertEqual(response.json(), {'query': 'Micky', 'type': 'all', 'players': [], 'teams': []})
 
     def test_empty_and_blank_searches_return_nothing(self):
         for q in ('', '    '):
             with self.subTest(q=q):
                 response = self.search(q)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json(), {'query': '', 'players': [], 'teams': []})
+                self.assertEqual(response.json(), {'query': '', 'type': 'all', 'players': [], 'teams': []})
         response = self.client.get(reverse('search'))  # no q at all
         self.assertEqual(response.json()['players'], [])
 
@@ -106,3 +106,28 @@ class SearchEndpointTests(TestCase):
 
     def test_only_get_is_allowed(self):
         self.assertEqual(self.client.post(reverse('search'), {'q': 'jake'}).status_code, 405)
+
+    def test_logged_in_student_is_not_in_results(self):
+        self.assertEqual(self.search('memyself').json()['players'], [])
+        self.assertEqual(self.search('me').json()['players'], [])
+
+    def test_filter_by_students_or_teams(self):
+        def get(search_type):
+            return self.client.get(reverse('search'), {'q': 'jake', 'type': search_type}).json()
+
+        students = get('students')
+        self.assertEqual([p['handle'] for p in students['players']], ['jsmith'])
+        self.assertEqual(students['teams'], [])
+
+        teams = get('teams')
+        self.assertEqual(teams['players'], [])
+        self.assertEqual([t['name'] for t in teams['teams']], ['Jake Squad'])
+
+        everything = get('all')
+        self.assertEqual(len(everything['players']), 1)
+        self.assertEqual(len(everything['teams']), 1)
+        self.assertEqual(get('')['type'], 'all')  # blank filter means all
+
+    def test_rejects_unknown_filter(self):
+        response = self.client.get(reverse('search'), {'q': 'jake', 'type': 'schools'})
+        self.assertEqual(response.status_code, 400)

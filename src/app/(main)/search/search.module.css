@@ -13,6 +13,13 @@
   font-size: 13px;
 }
 
+/* the discover tabs are buttons, these are links */
+.filterTab {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .body {
   display: flex;
   flex-direction: column;

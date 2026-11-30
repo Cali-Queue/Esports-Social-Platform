@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { EyeOff, Lock } from 'lucide-react';
 import PostCard from './PostCard';
 import styles from '../main.module.css';
@@ -33,7 +34,11 @@ export default function ProfileView({ player, actions, isOwner = false, sidebarE
             !player.showRealName && <p className={styles.realName}><EyeOff size={12} /> Real name hidden by player</p>
           )}
 
-          <p className={styles.schoolLine}>{player.school} · {player.team}</p>
+          <p className={styles.schoolLine}>
+            {player.school} ·{' '}
+            {/* players loaded from the database have a teamId, so their team links to its page */}
+            {player.teamId ? <Link href={`/team/${player.teamId}`}>{player.team}</Link> : player.team}
+          </p>
 
           <div className={styles.tags}>
             <span className={`${styles.tag} ${styles.tagPurple}`}>{player.game}</span>

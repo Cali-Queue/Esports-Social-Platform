@@ -73,6 +73,8 @@
 .roleBadge{padding:6px 12px;border-radius:999px;background:var(--purple);font-family:var(--font-body),sans-serif;font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase}
 .realName{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:13px;color:var(--faint)}
 .schoolLine{margin:0 0 16px;font-size:15px;color:#d6d8e3}
+.schoolLine a{color:#a88aff;text-decoration:none}
+.schoolLine a:hover{text-decoration:underline}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .tag{padding:8px 13px;border-radius:999px;background:#1f2230;font-size:14px;font-weight:500;color:#e8e9f1}
 .tagPurple{background:var(--purple);color:#fff}

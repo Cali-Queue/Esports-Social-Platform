@@ -23,4 +23,5 @@ urlpatterns = [
     path('api/auth/', include('accounts.auth_urls')),  # signup/login/logout JSON API
     path('api/profile/', include('accounts.profile_urls')),  # logged-in user's profile (first-time setup)
     path('api/search/', include('accounts.search_urls')),  # navbar search for students and teams
+    path('api/', include('accounts.directory_urls')),  # /api/players/<handle>/ and /api/teams/<id>/ profiles
 ]
