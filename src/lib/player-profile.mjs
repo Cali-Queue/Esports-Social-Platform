@@ -23,6 +23,7 @@ export function profileFromApi(player) {
     online: false,
     bio: player.bio || '',
     interests: Array.isArray(player.interests) ? player.interests : [],
+    avatar: player.avatar || '',
     banner: player.banner || '/images/profile-banner.jpg',
     followers: 0,
     friends: 0,

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { EyeOff, Lock } from 'lucide-react';
+import AvatarImage from './AvatarImage';
 import PostCard from './PostCard';
 import styles from '../main.module.css';
 
@@ -17,7 +18,7 @@ export default function ProfileView({ player, actions, isOwner = false, sidebarE
         {/* left column: identity */}
         <aside className={styles.identity}>
           <span className={`${styles.avatar} ${styles.avatarXl}`}>
-            {player.initials}
+            <AvatarImage person={player} />
             {player.online && <span className={styles.onlineDot} />}
           </span>
 

@@ -37,6 +37,47 @@
   margin-top: 16px;
 }
 
+/* profile picture section */
+.avatarSection {
+  margin-bottom: 16px;
+}
+
+.avatarRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.avatarControls {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.avatarControls .actions {
+  margin-top: 0;
+}
+
+.chooseButton {
+  position: relative;
+}
+
+.chooseButton:focus-within {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
+.chooseButton[aria-disabled] {
+  opacity: .7;
+  pointer-events: none;
+}
+
+.avatarSaved {
+  margin: 0;
+  color: var(--teal);
+}
+
 @media (max-width: 640px) {
   .fields {
     grid-template-columns: minmax(0, 1fr);

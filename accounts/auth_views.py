@@ -58,6 +58,7 @@ def _user_json(user):
         'school': user.school.school if user.school else None,
         'gamertag': profile.gamertag if profile else None,
         'handle': profile.handle if profile else None,
+        'avatar': profile.avatar if profile else '',
     }
 
 

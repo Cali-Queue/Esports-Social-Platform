@@ -7,6 +7,7 @@ import { Bell, ChevronDown, Compass, House, LogOut, Map as MapIcon, MessageCircl
 import { useUser } from '../../../components/AuthProvider';
 import { userProfile } from '../../../lib/auth-client.mjs';
 import { MAX_SEARCH_LENGTH } from '../../../lib/search-query.mjs';
+import AvatarImage from './AvatarImage';
 import { useFriendRequests } from './FriendRequestsProvider';
 import styles from '../main.module.css';
 
@@ -99,7 +100,7 @@ export default function NavBar() {
             aria-label="Account menu"
           >
             <span className={`${styles.avatar} ${styles.avatarSm}`}>
-              {me.initials}
+              <AvatarImage person={me} />
               <span className={styles.onlineDot} />
             </span>
             <ChevronDown size={16} className={menuOpen ? styles.chevronOpen : ''} />

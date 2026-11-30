@@ -39,7 +39,7 @@ class EditProfileTests(TestCase):
         expected = {
             'real_name': 'Updated', 'bio': 'New bio', 'school': {'id': self.school.pk, 'name': 'Campus'},
             'grad_year': 2028, 'team': {'id': self.team.pk, 'name': 'Roster'},
-            'game': 'Valorant', 'interests': ['Scrims'], 'handle': 'owner', 'gamertag': 'Owner',
+            'game': 'Valorant', 'interests': ['Scrims'], 'handle': 'owner', 'gamertag': 'Owner', 'avatar': '',
         }
         self.assertEqual(response.json()['profile'], expected)
         self.assertEqual(self.put().json()['profile'], expected)
