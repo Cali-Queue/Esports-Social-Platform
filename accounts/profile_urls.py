@@ -3,5 +3,5 @@ from django.urls import path
 from . import profile_views as views
 
 urlpatterns = [
-    path('me/', views.my_profile, name='my_profile'),  # GET read / PATCH update the logged-in user's profile
+    path('me/', views.my_profile, name='my_profile'),
 ]
