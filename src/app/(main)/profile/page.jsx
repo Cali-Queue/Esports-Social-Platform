@@ -1,5 +1,6 @@
 import { requireUser } from '../../../lib/auth';
-import { userProfile } from '../../../lib/auth-client.mjs';
+import { backendGet } from '../../../lib/backend';
+import { ownerProfile } from '../../../lib/profile-edit.mjs';
 import Link from 'next/link';
 import { Pencil } from 'lucide-react';
 import ProfileView from '../_components/ProfileView';
@@ -11,7 +12,9 @@ export const metadata = { title: 'My profile · Cali Queue' };
 // The logged-in user's own profile. Same layout as /players/[handle],
 // but with Edit instead of Follow / Add friend / Message.
 export default async function MyProfilePage() {
-  const me = userProfile(await requireUser());
+  const user = await requireUser();
+  const { data } = await backendGet('/api/profile/me/');
+  const me = ownerProfile(user, data?.profile);
   // TODO(backend): real suggestions endpoint
   const suggested = Object.values(players).filter((p) => p.handle !== me.handle);
 
@@ -39,8 +42,7 @@ export default async function MyProfilePage() {
         </div>
       }
       actions={
-        // /setup is the "Make your player page recruitable" flow; it saves to /api/profile/me
-        <Link href="/setup" className={`${styles.btn} ${styles.btnPrimary}`}>
+        <Link href="/profile/edit" className={`${styles.btn} ${styles.btnPrimary}`}>
           <Pencil size={16} /> Edit profile
         </Link>
       }

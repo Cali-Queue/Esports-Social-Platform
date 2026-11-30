@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { profileEditPayload, saveProfile } from '../../../../lib/profile-edit.mjs';
 import formStyles from '../../../setup/setup.module.css';
 import mainStyles from '../../main.module.css';
 import styles from './edit.module.css';
@@ -23,20 +24,41 @@ function Field({ name, label, error, hint, children }) {
   );
 }
 
-export default function ProfileEditForm({
-  profile, schools, teams, onSubmit, errors = {}, formError, saving = false,
-}) {
+export default function ProfileEditForm({ profile, schools, teams }) {
+  const submitting = useRef(false);
   const [hydrated, setHydrated] = useState(false);
-  const disabled = !hydrated || !onSubmit || saving;
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
   const campusOptions = profile.school && !schools.some(({ id }) => id === profile.school.id)
     ? [profile.school, ...schools]
     : schools;
 
   useEffect(() => setHydrated(true), []);
 
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (!hydrated || submitting.current) return;
+    const fields = new FormData(event.currentTarget);
+    submitting.current = true;
+    setSaving(true);
+    setErrors({});
+    setFormError('');
+
+    const result = await saveProfile(profileEditPayload(fields, profile.interests));
+    if (result.profile) {
+      window.location.replace('/profile');
+      return;
+    }
+    setErrors(result.errors ?? {});
+    setFormError(result.message ?? 'Review the highlighted fields and try again.');
+    submitting.current = false;
+    setSaving(false);
+  }
+
   return (
-    <form method="post" onSubmit={onSubmit}>
-      <fieldset className={styles.fields} disabled={disabled}>
+    <form method="post" onSubmit={handleSubmit}>
+      <fieldset className={styles.fields} disabled={!hydrated || saving}>
         <section className={`${mainStyles.panel} ${styles.group}`} aria-labelledby="details-heading">
           <h2 id="details-heading" className={mainStyles.panelTitle}>Profile details</h2>
           <Field name="real_name" label="Real name" error={errors.real_name}>
@@ -90,7 +112,7 @@ export default function ProfileEditForm({
 
       {formError && <p className={formStyles.error} role="alert">{formError}</p>}
       <div className={styles.actions}>
-        <button className={`${mainStyles.btn} ${mainStyles.btnPrimary}`} type="submit" disabled={disabled}>
+        <button className={`${mainStyles.btn} ${mainStyles.btnPrimary}`} type="submit" disabled={!hydrated || saving}>
           {saving ? 'Saving…' : 'Save changes'}
         </button>
         {!saving && <Link className={`${mainStyles.btn} ${mainStyles.btnOutline}`} href="/profile">Cancel</Link>}
