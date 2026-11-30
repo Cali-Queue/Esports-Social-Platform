@@ -1,27 +1,31 @@
 import Link from "next/link";
 import styles from "./teams.module.css";
-import { school, teams, events, schoolInfo } from "./schoolData";
+import { getSchool } from "../../_data/schools";
 
 // Overview tab. The banner and tabs come from layout.jsx.
-export default function TeamsOverviewPage() {
+export default async function SchoolOverviewPage({ params }) {
+  const { schoolId } = await params;
+  const school = getSchool(schoolId);
+  const base = `/teams/${school.id}`;
+
   return (
     <main className={styles.contentGrid}>
       <div className={styles.column}>
         <div className={styles.teamsGrid}>
-          {teams.slice(0, 3).map((team) => (
+          {school.teams.slice(0, 3).map((team) => (
             <div key={team.id} className={`${styles.panel} ${styles.teamCard}`}>
               <div className={styles.teamAvatar}>{team.initials}</div>
               <h3 className={styles.teamName}>{team.name}</h3>
               <p className={styles.teamGame}>{team.game}</p>
               <span className={`${styles.badge} ${styles[team.statusStyle]}`}>{team.status}</span>
-              <Link href="/teams/rosters" className={styles.ghostButton}>View team</Link>
+              <Link href={`${base}/rosters`} className={styles.ghostButton}>View team</Link>
             </div>
           ))}
         </div>
 
         <div className={styles.panel}>
           <h2 className={styles.panelTitle}>Upcoming events &amp; news</h2>
-          {events.map((event) => (
+          {school.events.map((event) => (
             <div key={event.id} className={styles.eventRow}>
               <span className={`${styles.badge} ${styles.badgePurple} ${styles.datePill}`}>
                 {event.date}
@@ -38,7 +42,7 @@ export default function TeamsOverviewPage() {
       {/* Sidebar */}
       <aside className={styles.column}>
         <div className={styles.panel}>
-          {schoolInfo.map((row) => (
+          {school.info.map((row) => (
             <div key={row.label} className={styles.infoRow}>
               <span>{row.label}</span>
               <span className={styles.infoValue}>{row.value}</span>
@@ -47,11 +51,11 @@ export default function TeamsOverviewPage() {
         </div>
 
         <div className={styles.panel}>
-          <span className={styles.wikiTag}>{school.name}</span>
+          <span className={styles.wikiTag}>{school.fullName}</span>
           <p className={styles.wikiText}>
             School mods, Captains, and Coaches can propose edits. A School mod approves publishing.
           </p>
-          <Link href="/teams/wiki" className={styles.darkButton}>Open school wiki</Link>
+          <Link href={`${base}/wiki`} className={styles.darkButton}>Open school wiki</Link>
           <div className={styles.notice}>Students and Staff see Suggest correction instead.</div>
         </div>
       </aside>

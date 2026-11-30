@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import styles from "./map.module.css";
+import { schools, GAMES, gamesFor } from "../_data/schools";
 
 // Outline of California, drawn in a 400 x 520 box.
 const CA_PATH =
@@ -10,108 +11,8 @@ const CA_PATH =
   "L278,503 L275,495 L268,469 L258,456 L250,449 L240,441 L233,441 L229,428 L201,415 " +
   "L187,408 L159,405 L146,358 L123,326 L109,296 L105,278 L87,234 L70,224 L45,176 L20,102 Z";
 
-const GAMES = ["Valorant", "League of Legends", "Overwatch 2", "Rocket League"];
-
-// Placeholder data for now. Later, this can come from the database.
-// x / y = where the dot sits on the map. labelX / labelY = where its name tag sits.
-// href = the school's page. Schools without a page yet use null.
-const schools = [
-  {
-    id: "sac-state",
-    name: "Sacramento State",
-    initials: "SS",
-    location: "Sacramento · 3.2 mi from downtown",
-    x: 125, y: 193, labelX: 137, labelY: 178,
-    teamCount: 3,
-    games: ["Valorant", "Rocket League", "League of Legends"],
-    recruiting: true,
-    description: "School description goes here.",
-    teams: [
-      { name: "Team Name", game: "Game" },
-      { name: "Team Name", game: "Game" },
-      { name: "Team Name", game: "Game" },
-    ],
-    href: "/teams",
-  },
-  {
-    id: "uc-davis",
-    name: "UC Davis",
-    initials: "UCD",
-    location: "Davis",
-    x: 109, y: 196, labelX: 116, labelY: 212,
-    teamCount: 2,
-    games: ["Valorant", "Overwatch 2"],
-    recruiting: false,
-    description: "School description goes here.",
-    teams: [
-      { name: "Team Name", game: "Game" },
-      { name: "Team Name", game: "Game" },
-    ],
-    href: null,
-  },
-  {
-    id: "sjsu",
-    name: "San Jose State",
-    initials: "SJ",
-    location: "San Jose",
-    x: 110, y: 258, labelX: 122, labelY: 258,
-    teamCount: 2,
-    games: ["League of Legends", "Valorant"],
-    recruiting: true,
-    description: "School description goes here.",
-    teams: [
-      { name: "Team Name", game: "Game" },
-      { name: "Team Name", game: "Game" },
-    ],
-    href: null,
-  },
-  {
-    id: "cal-poly",
-    name: "Cal Poly",
-    initials: "CP",
-    location: "San Luis Obispo",
-    x: 156, y: 360, labelX: 168, labelY: 360,
-    teamCount: 1,
-    games: ["Rocket League"],
-    recruiting: false,
-    description: "School description goes here.",
-    teams: [{ name: "Team Name", game: "Game" }],
-    href: null,
-  },
-  {
-    id: "ucla",
-    name: "UCLA",
-    initials: "UCLA",
-    location: "Los Angeles",
-    x: 233, y: 424, labelX: 245, labelY: 412,
-    teamCount: 3,
-    games: ["Valorant", "Overwatch 2", "League of Legends"],
-    recruiting: true,
-    description: "School description goes here.",
-    teams: [
-      { name: "Team Name", game: "Game" },
-      { name: "Team Name", game: "Game" },
-      { name: "Team Name", game: "Game" },
-    ],
-    href: null,
-  },
-  {
-    id: "uc-irvine",
-    name: "UC Irvine",
-    initials: "UCI",
-    location: "Irvine",
-    x: 256, y: 444, labelX: 268, labelY: 452,
-    teamCount: 2,
-    games: ["League of Legends", "Overwatch 2"],
-    recruiting: false,
-    description: "School description goes here.",
-    teams: [
-      { name: "Team Name", game: "Game" },
-      { name: "Team Name", game: "Game" },
-    ],
-    href: null,
-  },
-];
+// Game names for the filter chips.
+const GAME_NAMES = GAMES.map((game) => game.name);
 
 export default function MapPage() {
   const [selectedId, setSelectedId] = useState(null);
@@ -128,7 +29,8 @@ export default function MapPage() {
       text === "" ||
       school.name.toLowerCase().includes(text) ||
       school.location.toLowerCase().includes(text);
-    const matchesGame = activeGame === null || school.games.includes(activeGame);
+    const matchesGame =
+      activeGame === null || school.teams.some((team) => team.game === activeGame);
     const matchesRecruiting = !recruitingOnly || school.recruiting;
     return matchesSearch && matchesGame && matchesRecruiting;
   }
@@ -172,7 +74,7 @@ export default function MapPage() {
 
           <p className={styles.label}>Games</p>
           <div className={styles.chipGroup}>
-            {GAMES.map((game) => (
+            {GAME_NAMES.map((game) => (
               <button
                 key={game}
                 className={`${styles.chip} ${activeGame === game ? styles.chipActive : ""}`}
@@ -223,20 +125,20 @@ export default function MapPage() {
                   aria-label={`Show ${school.name}`}
                 >
                   <circle
-                    cx={school.x}
-                    cy={school.y}
+                    cx={school.map.x}
+                    cy={school.map.y}
                     r={isSelected ? 8 : 5.5}
                     className={isSelected ? styles.dotSelected : styles.dot}
                   />
                   <rect
-                    x={school.labelX}
-                    y={school.labelY - 9}
+                    x={school.map.labelX}
+                    y={school.map.labelY - 9}
                     width={labelWidth}
                     height={18}
                     rx={4}
                     className={styles.labelBox}
                   />
-                  <text x={school.labelX + 7} y={school.labelY + 3.5} className={styles.labelText}>
+                  <text x={school.map.labelX + 7} y={school.map.labelY + 3.5} className={styles.labelText}>
                     {school.name}
                   </text>
                 </g>
@@ -265,10 +167,10 @@ export default function MapPage() {
 
               <div className={styles.badgeRow}>
                 <span className={`${styles.badge} ${styles.badgePurple}`}>
-                  {selected.teamCount} {selected.teamCount === 1 ? "team" : "teams"}
+                  {selected.teams.length} {selected.teams.length === 1 ? "team" : "teams"}
                 </span>
                 <span className={`${styles.badge} ${styles.badgeDark}`}>
-                  {selected.games.length} {selected.games.length === 1 ? "game" : "games"}
+                  {gamesFor(selected).length} {gamesFor(selected).length === 1 ? "game" : "games"}
                 </span>
                 {selected.recruiting && (
                   <span className={`${styles.badge} ${styles.badgeTeal}`}>Recruiting</span>
@@ -278,20 +180,17 @@ export default function MapPage() {
               <p className={styles.description}>{selected.description}</p>
 
               <ul className={styles.teamList}>
-                {selected.teams.map((team, i) => (
-                  <li key={i}>
+                {selected.teams.slice(0, 3).map((team) => (
+                  <li key={team.id}>
                     › {team.name} · {team.game}
                   </li>
                 ))}
               </ul>
 
-              {selected.href ? (
-                <Link href={selected.href} className={styles.primaryButton}>
-                  View school page
-                </Link>
-              ) : (
-                <span className={`${styles.primaryButton} ${styles.disabled}`}>Page coming soon</span>
-              )}
+              {/* Every school now has a page at /teams/<id> */}
+              <Link href={`/teams/${selected.id}`} className={styles.primaryButton}>
+                View school page
+              </Link>
             </div>
           ) : (
             <div className={styles.empty}>
