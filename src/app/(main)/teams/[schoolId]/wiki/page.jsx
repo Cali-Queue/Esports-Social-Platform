@@ -1,16 +1,19 @@
 import shared from "../teams.module.css"; // panel, wiki tag, info rows, colors (used by every tab)
 import styles from "./wiki.module.css"; // styles for this tab only
-import { school, schoolInfo, wikiSections } from "../schoolData";
+import { getSchool } from "../../../_data/schools";
 
 // School Wiki tab: a read-only wiki page for the school.
-export default function SchoolWikiPage() {
+export default async function SchoolWikiPage({ params }) {
+  const { schoolId } = await params;
+  const school = getSchool(schoolId);
+
   return (
     <main className={styles.wikiLayout}>
       {/* Left: table of contents */}
       <aside className={`${shared.panel} ${styles.wikiToc}`}>
         <p className={styles.tocTitle}>On this page</p>
         <ul>
-          {wikiSections.map((section) => (
+          {school.wiki.map((section) => (
             <li key={section.id}>
               <a href={`#${section.id}`}>{section.title}</a>
             </li>
@@ -20,11 +23,11 @@ export default function SchoolWikiPage() {
 
       {/* Middle: the wiki article */}
       <article className={`${shared.panel} ${styles.wikiArticle}`}>
-        <span className={shared.wikiTag}>{school.name}</span>
+        <span className={shared.wikiTag}>{school.fullName}</span>
         <h2 className={styles.wikiTitle}>School Wiki</h2>
         <p className={styles.wikiMeta}>Last updated DATE · by Editor Name</p>
 
-        {wikiSections.map((section) => (
+        {school.wiki.map((section) => (
           <section key={section.id} id={section.id} className={styles.wikiSection}>
             <h3>{section.title}</h3>
             <p>{section.body}</p>
@@ -36,7 +39,7 @@ export default function SchoolWikiPage() {
       <aside className={shared.column}>
         <div className={shared.panel}>
           <p className={styles.tocTitle}>Quick facts</p>
-          {schoolInfo.map((row) => (
+          {school.info.map((row) => (
             <div key={row.label} className={shared.infoRow}>
               <span>{row.label}</span>
               <span className={shared.infoValue}>{row.value}</span>
