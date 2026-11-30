@@ -65,6 +65,18 @@
   letter-spacing: -0.5px;
 }
 
+.heroTagline {
+  margin-top: 6px;
+  font-size: 15px;
+  color: rgba(240, 244, 252, 0.85);
+}
+
+.heroMeta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: rgba(240, 244, 252, 0.6);
+}
+
 .followButton {
   margin-left: auto;
   background-color: var(--accent-purple);

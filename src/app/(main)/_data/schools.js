@@ -33,16 +33,38 @@ const placeholderWiki = [
 
 //  Helpers that build placeholder teams and players
 
-// One placeholder team per game in the list.
-function makeTeams(teamGames) {
-  return teamGames.map((game, i) => ({
-    id: i + 1,
-    initials: `T${i + 1}`,
-    name: "Team Name",
-    game,
-    status: i % 2 === 0 ? "Competing" : "Open tryouts",
-    statusStyle: i % 2 === 0 ? "badgeTeal" : "badgePurple",
-  }));
+// Badge color for each team status (matches the Figma school page).
+const STATUS_STYLES = {
+  Recruiting: "badgeTeal",
+  Competing: "badgePurple",
+  "Open tryouts": "badgePurple",
+};
+
+// "Spartans Gold" → "SG"
+function initialsOf(name) {
+  return name
+    .split(" ")
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 3)
+    .toUpperCase();
+}
+
+// Each item is either a game name (makes a placeholder team for that game)
+// or a real team: { name, game, status }.
+function makeTeams(teamList) {
+  return teamList.map((item, i) => {
+    const team = typeof item === "string" ? { game: item } : item;
+    const status = team.status ?? (i % 2 === 0 ? "Competing" : "Open tryouts");
+    return {
+      id: i + 1,
+      initials: team.name ? initialsOf(team.name) : `T${i + 1}`,
+      name: team.name ?? "Team Name",
+      game: team.game,
+      status,
+      statusStyle: STATUS_STYLES[status],
+    };
+  });
 }
 
 // A few placeholder players for each game the school plays.
@@ -66,7 +88,24 @@ function makePlayers(schoolId, teamGames, perGame) {
   return players;
 }
 
-function makeSchool({ id, name, initials, location, map, recruiting, teamGames, playersPerGame = 2 }) {
+// teamGames: a list of game names, or real teams ({ name, game, status }).
+// description, events, info and wiki are optional. Leave them out to use the placeholders.
+function makeSchool({
+  id,
+  name,
+  initials,
+  location,
+  map,
+  recruiting,
+  teamGames,
+  playersPerGame = 2,
+  description = "School description goes here.",
+  events = placeholderEvents,
+  info = placeholderInfo,
+  wiki = placeholderWiki,
+}) {
+  const games = teamGames.map((item) => (typeof item === "string" ? item : item.game));
+
   return {
     id, // used in the URL: /teams/<id>
     name, // short name, shown on the map
@@ -75,12 +114,12 @@ function makeSchool({ id, name, initials, location, map, recruiting, teamGames, 
     location,
     map, // where the dot and name tag sit on the map
     recruiting,
-    description: "School description goes here.",
+    description, // shown on the map and under the school name in the banner
     teams: makeTeams(teamGames),
-    players: makePlayers(id, teamGames, playersPerGame),
-    events: placeholderEvents,
-    info: placeholderInfo,
-    wiki: placeholderWiki,
+    players: makePlayers(id, games, playersPerGame),
+    events,
+    info,
+    wiki,
   };
 }
 
@@ -105,6 +144,7 @@ export const schools = [
     recruiting: true,
     teamGames: ["Valorant", "League of Legends"],
   }),
+  // ESP-111. Sample content until the backend is connected. Contact and President stay TBD on purpose.
   makeSchool({
     id: "uc-davis",
     name: "UC Davis",
@@ -112,8 +152,32 @@ export const schools = [
     location: "Davis",
     map: { x: 109, y: 196, labelX: 116, labelY: 212 },
     recruiting: false,
-    teamGames: ["Valorant", "Overwatch 2"],
+    teamGames: [
+      { name: "Aggies Blue", game: "Valorant", status: "Competing" },
+      { name: "Aggies Gold", game: "Valorant", status: "Competing" },
+      { name: "Aggies Overwatch", game: "Overwatch 2", status: "Competing" },
+    ],
+    description: "Aggie gamers competing in Valorant and Overwatch 2, with LAN nights every quarter.",
+    events: [
+      { id: 1, date: "DEC 03", title: "Valorant scrims vs. Sacramento State", meta: "Online · 7 PM" },
+      { id: 2, date: "DEC 12", title: "End-of-quarter LAN", meta: "Memorial Union · 1 PM" },
+      { id: 3, date: "JAN 08", title: "Winter quarter general meeting", meta: "Memorial Union · 6 PM" },
+    ],
+    info: [
+      { label: "Open lab", value: "Tue & Thu · 6–10 PM" },
+      { label: "Location", value: "Memorial Union" },
+      { label: "Contact", value: "TBD" },
+      { label: "President", value: "TBD" },
+    ],
+    wiki: [
+      { id: "about", title: "About the club", body: "UC Davis Esports is a student-run club for Aggies who play competitively or just for fun. Everyone is welcome, from new players to people already ranked high." },
+      { id: "teams", title: "Teams & games", body: "We have two Valorant teams (Aggies Blue and Aggies Gold) and one Overwatch 2 team. All three compete in collegiate leagues during the school year." },
+      { id: "open-lab", title: "Open lab hours", body: "Open play is Tuesday and Thursday evenings at the Memorial Union. Bring your student ID and your own headset." },
+      { id: "join", title: "How to join", body: "Our rosters are full for this quarter. Come to the winter quarter general meeting to hear when tryouts open again." },
+      { id: "contact", title: "Contact", body: "Contact details for club officers are coming soon." },
+    ],
   }),
+  // ESP-110. Sample content until the backend is connected. Contact and President stay TBD on purpose.
   makeSchool({
     id: "sjsu",
     name: "San Jose State",
@@ -121,7 +185,30 @@ export const schools = [
     location: "San Jose",
     map: { x: 110, y: 258, labelX: 122, labelY: 258 },
     recruiting: true,
-    teamGames: ["League of Legends", "Valorant"],
+    teamGames: [
+      { name: "Spartans Blue", game: "League of Legends", status: "Competing" },
+      { name: "Spartans Gold", game: "Valorant", status: "Recruiting" },
+      { name: "Spartans White", game: "Valorant", status: "Open tryouts" },
+    ],
+    description: "Bay Area Spartans competing in League of Legends and Valorant, with weekly scrim nights.",
+    events: [
+      { id: 1, date: "DEC 04", title: "League scrim night", meta: "Student Union · 7 PM" },
+      { id: 2, date: "DEC 09", title: "Valorant open tryout", meta: "Online · 6:30 PM" },
+      { id: 3, date: "JAN 23", title: "Spring kickoff LAN", meta: "Student Union · 2 PM" },
+    ],
+    info: [
+      { label: "Open lab", value: "Mon & Wed · 5–9 PM" },
+      { label: "Location", value: "Student Union" },
+      { label: "Contact", value: "TBD" },
+      { label: "President", value: "TBD" },
+    ],
+    wiki: [
+      { id: "about", title: "About the club", body: "SJSU Esports is a student-run club for Spartans who play competitively or just for fun. Anyone enrolled at San Jose State can join." },
+      { id: "teams", title: "Teams & games", body: "Spartans Blue competes in League of Legends. Spartans Gold and Spartans White are our Valorant teams, and both are adding players this semester." },
+      { id: "open-lab", title: "Open lab hours", body: "Open play is Monday and Wednesday evenings at the Student Union. Bring your student ID and your own headset." },
+      { id: "join", title: "How to join", body: "Spartans Gold is recruiting and Spartans White has open tryouts. Check Upcoming events for the next tryout date." },
+      { id: "contact", title: "Contact", body: "Contact details for club officers are coming soon." },
+    ],
   }),
   makeSchool({
     id: "cal-poly",
