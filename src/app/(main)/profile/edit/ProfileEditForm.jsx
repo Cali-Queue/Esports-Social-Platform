@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { profileEditPayload, saveProfile } from '../../../../lib/profile-edit.mjs';
+import { markProfileSaved, profileEditPayload, saveProfile } from '../../../../lib/profile-edit.mjs';
 import formStyles from '../../../setup/setup.module.css';
 import mainStyles from '../../main.module.css';
 import styles from './edit.module.css';
@@ -47,6 +47,7 @@ export default function ProfileEditForm({ profile, schools, teams }) {
 
     const result = await saveProfile(profileEditPayload(fields, profile.interests));
     if (result.profile) {
+      markProfileSaved(profile.handle);
       window.location.replace('/profile');
       return;
     }

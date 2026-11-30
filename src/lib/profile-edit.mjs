@@ -1,5 +1,25 @@
 import { csrfJsonRequest, userProfile } from './auth-client.mjs';
 
+const SAVE_CONFIRMATION_KEY = 'profile-save-confirmation';
+
+export function markProfileSaved(handle) {
+  try {
+    window.sessionStorage.setItem(SAVE_CONFIRMATION_KEY, handle);
+  } catch {
+    // Storage can be unavailable. The saved profile is still accessible.
+  }
+}
+
+export function consumeProfileSaved(handle) {
+  try {
+    const savedHandle = window.sessionStorage.getItem(SAVE_CONFIRMATION_KEY);
+    window.sessionStorage.removeItem(SAVE_CONFIRMATION_KEY);
+    return Boolean(handle) && savedHandle === handle;
+  } catch {
+    return false;
+  }
+}
+
 export function ownerProfile(user, profile) {
   const player = userProfile(user);
   if (!profile) return player;

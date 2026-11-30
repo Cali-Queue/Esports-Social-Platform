@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ownerProfile, profileEditPayload, saveProfile } from '../src/lib/profile-edit.mjs';
+import { consumeProfileSaved, markProfileSaved, ownerProfile, profileEditPayload, saveProfile } from '../src/lib/profile-edit.mjs';
 
 const user = { name: 'Original', handle: 'player', gamertag: 'Player' };
 
@@ -20,6 +20,35 @@ test('owner view uses persisted profile values and retains the identity fallback
   assert.equal(player.gradYear, 2028);
   assert.deepEqual(player.interests, ['Scrims']);
   assert.equal(ownerProfile(user, null).realName, 'Original');
+});
+
+test('save confirmation is tab-scoped, owner-scoped, and consumed once', (t) => {
+  const previousWindow = globalThis.window;
+  t.after(() => {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  });
+  function tab() {
+    const entries = new Map();
+    return { sessionStorage: {
+      getItem: (key) => entries.get(key) ?? null,
+      setItem: (key, value) => entries.set(key, value),
+      removeItem: (key) => entries.delete(key),
+    } };
+  }
+  const savedTab = tab();
+  globalThis.window = savedTab;
+  window.location = { hash: '#updated' };
+  assert.equal(consumeProfileSaved('player'), false);
+  markProfileSaved('player');
+  globalThis.window = tab();
+  assert.equal(consumeProfileSaved('player'), false);
+  globalThis.window = savedTab;
+  assert.equal(consumeProfileSaved('player'), true);
+  assert.equal(consumeProfileSaved('player'), false);
+  markProfileSaved('player');
+  assert.equal(consumeProfileSaved('another-player'), false);
+  assert.equal(consumeProfileSaved('player'), false);
 });
 
 test('PUT includes all editable fields and serializes explicit clears', () => {

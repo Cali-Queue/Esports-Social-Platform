@@ -42,3 +42,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.confirmation {
+  margin: 0;
+  padding: 12px 24px;
+  background: var(--surface);
+  color: var(--teal);
+  text-align: center;
+}
