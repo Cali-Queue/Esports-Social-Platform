@@ -1,15 +1,16 @@
-#JSON endpoints for the logged-in user's own profile. used by the first-time setup flow.
-#same session + CSRF rules as auth_views.py: POST/PATCH need the X-CSRFToken header.
+# JSON endpoints for the logged-in user's own profile and first-time setup.
 
 import json
 
 from django.http import JsonResponse
+from django.db import transaction
 from django.views.decorators.http import require_http_methods
 
-from .models import Schools, Team
+from .models import Schools, Team, TeamMember
 
-#fields the setup flow is allowed to change, so a request can't edit things like handle or role
-EDITABLE_FIELDS = {'real_name', 'bio', 'school_id', 'grad_year', 'team_id', 'game', 'interests'}
+USER_FIELDS = {'real_name': 'real_name', 'school_id': 'school'}
+PROFILE_FIELDS = {'bio': 'bio', 'grad_year': 'grad_year', 'team_id': 'team', 'game': 'game', 'interests': 'interests'}
+EDITABLE_FIELDS = USER_FIELDS.keys() | PROFILE_FIELDS.keys()
 MIN_GRAD_YEAR = 2000
 MAX_GRAD_YEAR = 2100
 MAX_INTERESTS = 20
@@ -40,10 +41,15 @@ def _optional_int(value):
     return int(str(value).strip())
 
 
+def _available_memberships(user):
+    return TeamMember.objects.filter(user=user).exclude(status='inactive')
+
+
 #GET   /api/profile/me/ - returns the logged-in user's profile
 #PATCH /api/profile/me/ - body: any of { real_name, bio, school_id, grad_year, team_id, game, interests }
+#PUT   /api/profile/me/ - requires all editable fields
 #  only the fields sent are changed. 200 with the updated profile, 400 with { errors: { field: message } }
-@require_http_methods(['GET', 'PATCH'])
+@require_http_methods(['GET', 'PATCH', 'PUT'])
 def my_profile(request):
     if not request.user.is_authenticated:
         return JsonResponse({'detail': 'Log in to edit your profile.'}, status=401)
@@ -54,7 +60,14 @@ def my_profile(request):
         return JsonResponse({'detail': 'This account has no profile.'}, status=404)
 
     if request.method == 'GET':
-        return JsonResponse({'profile': _profile_json(user)})
+        memberships = _available_memberships(user).select_related('team__school').order_by('team__name', 'team_id')
+        return JsonResponse({
+            'profile': {**_profile_json(user), 'show_real_name': user.profile.show_real_name},
+            'available_teams': [
+                {'id': membership.team_id, 'name': membership.team.name, 'school': membership.team.school.school}
+                for membership in memberships
+            ],
+        })
 
     try:
         data = json.loads(request.body or b'{}')
@@ -66,6 +79,10 @@ def my_profile(request):
     unknown = set(data) - EDITABLE_FIELDS
     if unknown:
         return JsonResponse({'detail': f'These fields can\'t be changed here: {", ".join(sorted(unknown))}.'}, status=400)
+
+    replacing = request.method == 'PUT'
+    if replacing and (missing := EDITABLE_FIELDS - data.keys()):
+        return JsonResponse({'errors': {field: 'Include this field.' for field in sorted(missing)}}, status=400)
 
     profile = user.profile
     errors = {}
@@ -83,7 +100,9 @@ def my_profile(request):
     # bio: optional, fits UserProfile.bio
     if 'bio' in data:
         bio = data['bio'].strip() if isinstance(data['bio'], str) else ''
-        if len(bio) > 500:
+        if replacing and not isinstance(data['bio'], str):
+            errors['bio'] = 'Bio must be text.'
+        elif len(bio) > 500:
             errors['bio'] = 'Bio must be 500 characters or fewer.'
         else:
             profile.bio = bio
@@ -93,7 +112,7 @@ def my_profile(request):
         try:
             school_id = _optional_int(data['school_id'])
             user.school = Schools.objects.get(id=school_id) if school_id is not None else None
-        except (ValueError, Schools.DoesNotExist):
+        except (ValueError, OverflowError, Schools.DoesNotExist):
             errors['school_id'] = 'Pick a school from the list.'
 
     # grad year: optional whole number in a sane range
@@ -106,18 +125,24 @@ def my_profile(request):
         except ValueError:
             errors['grad_year'] = 'Pick a valid graduation year.'
 
-    # team: an id from the Team table, or null for no team
+    # PUT may keep a legacy setup selection, clear it, or select an active roster membership.
     if 'team_id' in data:
         try:
             team_id = _optional_int(data['team_id'])
-            profile.team = Team.objects.get(id=team_id) if team_id is not None else None
-        except (ValueError, Team.DoesNotExist):
+            if (replacing and team_id is not None and team_id != profile.team_id
+                    and not _available_memberships(user).filter(team_id=team_id).exists()):
+                errors['team_id'] = 'Choose a team you already belong to.'
+            else:
+                profile.team = Team.objects.get(id=team_id) if team_id is not None else None
+        except (ValueError, OverflowError, Team.DoesNotExist):
             errors['team_id'] = 'Pick a team from the list.'
 
     # game: optional, fits UserProfile.game
     if 'game' in data:
         game = data['game'].strip() if isinstance(data['game'], str) else ''
-        if len(game) > 50:
+        if replacing and not isinstance(data['game'], str):
+            errors['game'] = 'Game must be text.'
+        elif len(game) > 50:
             errors['game'] = 'Game must be 50 characters or fewer.'
         else:
             profile.game = game
@@ -140,6 +165,11 @@ def my_profile(request):
     if errors:
         return JsonResponse({'errors': errors}, status=400)
 
-    user.save()
-    profile.save()
+    user_fields = [model_field for field, model_field in USER_FIELDS.items() if field in data]
+    profile_fields = [model_field for field, model_field in PROFILE_FIELDS.items() if field in data]
+    with transaction.atomic():
+        if user_fields:
+            user.save(update_fields=user_fields)
+        # Keep touching the profile timestamp for setup PATCH requests.
+        profile.save(update_fields=[*profile_fields, 'updated_at'])
     return JsonResponse({'profile': _profile_json(user)})

@@ -28,7 +28,8 @@ export default function ProfileView({ player, actions, isOwner = false, sidebarE
 
           {isOwner ? (
             <p className={styles.realName}>
-              <Lock size={12} /> {player.realName} · only visible to you
+              {player.showRealName === false && <Lock size={12} />}
+              {player.realName}
             </p>
           ) : (
             !player.showRealName && <p className={styles.realName}><EyeOff size={12} /> Real name hidden by player</p>
@@ -50,6 +51,7 @@ export default function ProfileView({ player, actions, isOwner = false, sidebarE
           <p className={styles.bio}>{player.bio}</p>
 
           <dl className={`${styles.panel} ${styles.facts}`}>
+            {isOwner && player.gradYear && <div><dt>Graduation year</dt><dd>{player.gradYear}</dd></div>}
             <div><dt>Main role</dt><dd>{player.position}</dd></div>
             <div><dt>Peak rank</dt><dd>{player.peakRank}</dd></div>
             <div><dt>Pronouns</dt><dd>{player.pronouns}</dd></div>
@@ -95,7 +97,11 @@ export default function ProfileView({ player, actions, isOwner = false, sidebarE
 
           <p className={styles.privacy}>
             {isOwner
-              ? 'Your profile is public to recruiters. Your real name stays private.'
+              ? player.showRealName === true
+                ? 'Signed-in players can see your real name on your profile.'
+                : player.showRealName === false
+                  ? 'Your real name is hidden from other players on your profile.'
+                  : 'Your profile visibility is unavailable.'
               : 'Public to recruiters. Real name remains private.'}
           </p>
 
