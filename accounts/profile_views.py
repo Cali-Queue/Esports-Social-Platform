@@ -4,8 +4,9 @@ import json
 
 from django.http import JsonResponse
 from django.db import transaction
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
+from .avatar_upload import MAX_AVATAR_BYTES, avatar_error, delete_avatar, save_avatar
 from .models import Schools, Team, TeamMember
 
 USER_FIELDS = {'real_name': 'real_name', 'school_id': 'school'}
@@ -29,6 +30,7 @@ def _profile_json(user):
         'team': {'id': profile.team.id, 'name': profile.team.name} if profile.team else None,
         'game': profile.game,
         'interests': profile.interests,
+        'avatar': profile.avatar,
     }
 
 
@@ -173,3 +175,31 @@ def my_profile(request):
         # Keep touching the profile timestamp for setup PATCH requests.
         profile.save(update_fields=[*profile_fields, 'updated_at'])
     return JsonResponse({'profile': _profile_json(user)})
+
+
+#POST /api/profile/me/avatar/ - multipart form with one file field named "avatar" (jpg or png, up to 2 MB)
+#  200 with { avatar: "/media/avatars/..." }, 400 with { errors: { avatar: message } }
+#  there's no handle in the url, so a user can only ever change their own picture
+@require_POST
+def my_avatar(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({'detail': 'Log in to change your profile picture.'}, status=401)
+    if not hasattr(request.user, 'profile'):
+        return JsonResponse({'detail': 'This account has no profile.'}, status=404)
+
+    # turn away huge requests before django reads the whole file
+    try:
+        too_big = int(request.META.get('CONTENT_LENGTH') or 0) > MAX_AVATAR_BYTES + 64 * 1024
+    except ValueError:
+        too_big = False
+    error = 'Image must be 2 MB or smaller.' if too_big else avatar_error(request.FILES.get('avatar'))
+    if error:
+        return JsonResponse({'errors': {'avatar': error}}, status=400)
+
+    profile = request.user.profile
+    old_avatar = profile.avatar
+    profile.avatar = save_avatar(request.FILES['avatar'])
+    profile.save(update_fields=['avatar', 'updated_at'])
+    # replacing a picture removes the old file so they don't pile up
+    delete_avatar(old_avatar)
+    return JsonResponse({'avatar': profile.avatar})

@@ -34,6 +34,7 @@ export function ownerProfile(user, profile) {
     game: profile.game,
     bio: profile.bio,
     interests: profile.interests,
+    avatar: profile.avatar ?? player.avatar,
   };
 }
 

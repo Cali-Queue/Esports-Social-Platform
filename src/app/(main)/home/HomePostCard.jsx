@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Flag, Heart, MessageSquare, MoreHorizontal, Share2, Trash2 } from 'lucide-react';
 import { useUser } from '../../../components/AuthProvider';
 import { userProfile } from '../../../lib/auth-client.mjs';
+import AvatarImage from '../_components/AvatarImage';
 import { getPlayer } from '../_data/mockPlayers';
 import styles from './home.module.css';
 
@@ -43,7 +44,7 @@ export default function HomePostCard({ post, onDelete }) {
   return (
     <article className={styles.post}>
       <header className={styles.postHead}>
-        <span className={`${styles.avatar} ${author.isTeam ? styles.avatarTeam : ''}`}>{author.initials}</span>
+        <span className={`${styles.avatar} ${author.isTeam ? styles.avatarTeam : ''}`}><AvatarImage person={author} /></span>
         <div className={styles.postAuthor}>
           {authorHref ? (
             <Link href={authorHref} className={styles.postName}>{author.displayName}</Link>

@@ -9,6 +9,8 @@ const nextConfig = {
       // Next strips trailing slashes, Django's URLs need them, so add it back here.
       // Call these without the slash from the frontend: fetch('/api/auth/signup')
       { source: '/api/:path*', destination: `${DJANGO_URL}/api/:path*/` },
+      // uploaded profile pictures live in Django's media/ folder. files don't get a trailing slash
+      { source: '/media/:path*', destination: `${DJANGO_URL}/media/:path*` },
     ];
   },
 };

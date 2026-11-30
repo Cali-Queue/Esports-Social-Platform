@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, Calendar, ChevronDown, Compass, Gamepad2, Map, MessageCircle, Users } from 'lucide-react';
+import AvatarImage from '../_components/AvatarImage';
 import Composer from '../_components/Composer';
 import { useFollows } from '../_components/FollowProvider';
 import HomePostCard from './HomePostCard';
@@ -40,7 +41,7 @@ export default function HomePage() {
     const post = {
       id: `local-${Date.now()}`,
       forYou: true,
-      author: { displayName: me.gamertag, handle: me.handle, initials: me.initials, school: me.school, role: me.role },
+      author: { displayName: me.gamertag, handle: me.handle, initials: me.initials, avatar: me.avatar, school: me.school, role: me.role },
       text,
       likeCount: 0,
       commentCount: 0,
@@ -62,7 +63,7 @@ export default function HomePage() {
         <section className={styles.profileCard}>
           <div className={styles.profileBanner} style={{ backgroundImage: `url(${me.banner})` }} />
           <div className={styles.profileBody}>
-            <span className={styles.profileAvatar}>{me.initials}</span>
+            <span className={styles.profileAvatar}><AvatarImage person={me} /></span>
             <Link href="/profile" className={styles.profileName}>{me.gamertag}</Link>
             <p className={styles.profileMeta}>{me.school} · {me.game} {me.position}</p>
             <span className={styles.roleBadge}>{me.role}</span>

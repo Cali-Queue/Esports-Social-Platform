@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '../../../../lib/auth';
 import { backendGet } from '../../../../lib/backend';
+import AvatarPicker from './AvatarPicker';
 import ProfileEditForm from './ProfileEditForm';
 import styles from './edit.module.css';
 
@@ -15,7 +16,10 @@ export default async function EditProfilePage() {
     <div className={styles.page}>
       <h1 className={styles.title}>Edit profile</h1>
       {data ? (
-        <ProfileEditForm profile={data.profile} schools={schools ?? []} teams={data.available_teams} />
+        <>
+          <AvatarPicker avatar={data.profile.avatar} initials={data.profile.gamertag.slice(0, 2).toUpperCase()} />
+          <ProfileEditForm profile={data.profile} schools={schools ?? []} teams={data.available_teams} />
+        </>
       ) : (
         <>
           <p>This account has no profile to edit.</p>
