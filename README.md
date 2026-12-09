@@ -26,25 +26,26 @@ This section will be expanded in CSC 191 to include:
 - Environment configuration and database migrations.
 - Instructions for running the frontend and backend locally.
 - Development and code review procedures.
+  
 # Project Status
 
-### Final Sprint 3 audit deployment and policy requirements
+CALI//QUEUE is currently in active development. During CSC 190,
+we established the application's foundation and began integrating
+the frontend with the backend.
 
-Logout accepts any authenticated session, including unverified accounts, while
-retaining CSRF-protected POST session invalidation and existing redirects.
-Browser follow selections are keyed by authenticated user ID; legacy shared
-`cq-following` selections are deliberately ignored because ownership is unknown.
-These selections remain a browser-only prototype, not server-authorized records.
+## CSC 190 Progress
 
-Discovery API policy is unchanged: anonymous discovery access remains public;
-unverified authenticated sessions remain restricted. Any access-policy change
-requires explicit team approval.
+- Developed the main application interfaces and navigation.
+- Established the database and backend infrastructure.
+- Implemented account authentication and email verification.
+- Implemented password recovery and login lockout protection.
+- Developed player profiles, profile editing and search functionality.
+- Created initial team, discovery and messaging interfaces.
 
-The temporary college domain allowlist is unchanged. An approved California
-college list is still required from the team before replacing it.
+## CSC 191 Goals
 
-Production configuration must supply a unique secret key, disable DEBUG, set
-ALLOWED_HOSTS and trusted HTTPS CSRF origins, enable secure session/CSRF cookies,
-and configure HTTPS/proxy settings, SMTP secrets and shared cache infrastructure.
-Record credentials in deployment secret storage only; no production secrets or
-credentials are changed by this audit fix.
+- Complete remaining frontend and backend integration.
+- Finish team, messaging and social networking functionality.
+- Expand automated testing and security validation.
+- Collect client feedback and improve usability.
+- Deploy the application and prepare final documentation.
