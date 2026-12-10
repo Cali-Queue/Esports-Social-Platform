@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="140" viewBox="0 0 560 140">
+  <rect width="560" height="140" rx="24" fill="#0d1017"/>
+  <rect x="28" y="30" width="80" height="80" rx="20" fill="#7957fa"/>
+  <text x="68" y="81" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="800" fill="#ffffff">CQ</text>
+  <text x="132" y="84" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="44" font-weight="800" fill="#ffffff" letter-spacing="2">CALI<tspan fill="#2ed3b7">//</tspan>QUEUE</text>
+  <text x="134" y="110" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#8f96aa" letter-spacing="3">CALIFORNIA COLLEGIATE ESPORTS</text>
+</svg>
